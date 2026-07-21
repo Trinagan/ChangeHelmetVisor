@@ -13,7 +13,7 @@ namespace ChangeHelmetVisorServer;
 
 public record ModMetadata : AbstractModMetadata
 {
-    public override string ModGuid { get; init; } = "com.trinagan.changehelmetvisorserver";
+    public override string ModGuid { get; init; } = "com.trinagan.ChangeHelmetVisor";
     public override string Name { get; init; } = "Change Helmet Visor";
     public override string Author { get; init; } = "Trinagan";
     public override List<string>? Contributors { get; init; }
