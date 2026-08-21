@@ -1,41 +1,44 @@
-﻿using ChangeHelmetVisorServer.Models;
-using SPTarkov.Common.Models.Logging;
+﻿using System.Reflection;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
+using SPTarkov.Server.Core.Helpers;
+using SPTarkov.Server.Core.Models.Spt.Mod;
+using SPTarkov.Server.Core.Models.Utils;
+using SPTarkov.Server.Core.Services;
+using ChangeHelmetVisorServer.Models;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
-using SPTarkov.Server.Core.Models.Spt.Mod;
-using SPTarkov.Server.Core.Models.Spt.Tables;
 
 namespace ChangeHelmetVisorServer;
 
-public record ModMetadata : IModMetadata
+public record ModMetadata : AbstractModMetadata
 {
-    public string ModGuid { get; init; } = "com.trinagan.ChangeHelmetVisor";
-    public string Name { get; init; } = "Change Helmet Visor";
-    public string Author { get; init; } = "Trinagan";
-    public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("3.0.0");
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.3");
-    public List<string>? Incompatibilities { get; init; }
-    public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
-    public string? Url { get; init; }
-    public string License { get; init; } = "MIT";
-    public bool HasPrepatcher { get; init; }
+    public override string ModGuid { get; init; } = "com.trinagan.ChangeHelmetVisor";
+    public override string Name { get; init; } = "Change Helmet Visor";
+    public override string Author { get; init; } = "Trinagan";
+    public override List<string>? Contributors { get; init; }
+    public override SemanticVersioning.Version Version { get; init; } = new("2.0.0");
+    public override SemanticVersioning.Range SptVersion { get; init; } = new("~4.0.11");
+    public override List<string>? Incompatibilities { get; init; }
+    public override Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
+    public override string? Url { get; init; }
+    public override bool? IsBundleMod { get; init; }
+    public override string License { get; init; } = "MIT";
 }
 
-[Injectable(TypePriority = OnLoadOrder.PostLoad + 199)]
+[Injectable(TypePriority = OnLoadOrder.PostDBModLoader + 1)]
 public class ChangeHelmetVisorServer(
     ISptLogger<ChangeHelmetVisorServer> logger,
-    TemplateTable templateTable,
-    ModConfig config
-    )
+    DatabaseService databaseService,
+    ModHelper modHelper)
     : IOnLoad
 {
-    public Task OnLoadAsync(CancellationToken cancellationToken)
+    public Task OnLoad()
     {
+        var pathToMod = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
+        var config = modHelper.GetJsonDataFromFile<ModConfig>(pathToMod, "config.jsonc");
         var faceShields = FindAllFaceShieldHelmets();
-        var items = templateTable.Items;
+        var items = databaseService.GetItems();
 
         logger.Info($"[Change Helmet Visor] Initialising changes...");
 
@@ -60,7 +63,7 @@ public class ChangeHelmetVisorServer(
                 foreach (var faceShield in faceShields)
                 {
                     var faceShieldProperties = items.TryGetValue(faceShield, out var faceShieldProperty);
-
+                    
                     if (faceShieldProperty?.Properties == null)
                     {
                         return;
@@ -72,7 +75,7 @@ public class ChangeHelmetVisorServer(
             }
             else
             {
-                logger.Warning($"[Change Helmet Visor] Incorrect 'MaskType' property '{config.MaskType}' in config.json. Skipping the changes");
+                logger.Warning($"[Change Helmet Visor] Incorrect 'MaskType' property '{config.MaskType}' in config.jsonc. Skipping the changes");
             }
         }
         catch (Exception ex)
@@ -105,7 +108,7 @@ public class ChangeHelmetVisorServer(
                         }
                         else
                         {
-                            logger.Warning($"[Change Helmet Visor] Incorrect entry '{faceShieldMaskaType}' inside the config.json under 'SpecificFaceShields' for '{faceShieldProperty.Name}' with id '{faceShieldId}'. Face shield will be skipped");
+                            logger.Warning($"[Change Helmet Visor] Incorrect entry '{faceShieldMaskaType}' inside the config.jsonc under 'SpecificFaceShields' for '{faceShieldProperty.Name}' with id '{faceShieldId}'. Face shield will be skipped");
                         }
                     }
                 }
@@ -123,7 +126,7 @@ public class ChangeHelmetVisorServer(
 
     private List<String> FindAllFaceShieldHelmets()
     {
-        var items = templateTable.Items;
+        var items = databaseService.GetItems();
         var faceShieldHelmets = new List<String>();
 
         foreach (var item in items.Values)
