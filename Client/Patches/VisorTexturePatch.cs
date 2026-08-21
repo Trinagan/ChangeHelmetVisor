@@ -9,7 +9,7 @@ using static VisorEffect;
 
 namespace ChangeHelmetVisor.Patches
 {
-    internal class VisorTexturePatch() : ModulePatch
+    public class VisorTexturePatch() : ModulePatch
     {
         private static readonly string ImageFolderPath = Path.Combine(BepInEx.Paths.PluginPath, "ChangeHelmetVisorClient", "textures");
         protected override MethodBase GetTargetMethod()
@@ -19,7 +19,7 @@ namespace ChangeHelmetVisor.Patches
 
         [PatchPostfix]
         public static void Postfix(
-            ref Dictionary<EMask, Texture> ___dictionary_0,
+            ref Dictionary<EMask, Texture> ____visorMaskDictionary,
             VisorEffect __instance
             )
         {
@@ -28,7 +28,7 @@ namespace ChangeHelmetVisor.Patches
                 float zoomWide = ChangeHelmetVisor.zoomScaleWide.Value;
                 float zoomNarrow = ChangeHelmetVisor.zoomScaleNarrow.Value;
 
-                Material material = __instance.method_4();
+                Material material = __instance.GetMaterial();
 
                 if (Directory.Exists(ImageFolderPath))
                 {
@@ -38,22 +38,22 @@ namespace ChangeHelmetVisor.Patches
                     var narrowTexture = LoadTexture(ImagePathNarrow);
                     var wideTexture = LoadTexture(ImagePathWide);
 
-                    if (___dictionary_0.ContainsKey(EMask.Narrow))
+                    if (____visorMaskDictionary.ContainsKey(EMask.Narrow))
                     {
-                        Texture original = ___dictionary_0[EMask.Narrow];
+                        Texture original = ____visorMaskDictionary[EMask.Narrow];
                         Texture2D croppedTexture = CropTexture(narrowTexture, zoomNarrow);
-                        ___dictionary_0[EMask.Narrow] = croppedTexture;
+                        ____visorMaskDictionary[EMask.Narrow] = croppedTexture;
                         if (material.GetTexture("_Mask") == original)
                         {
                             material.SetTexture("_Mask", croppedTexture);
                         }
                     }
 
-                    if (___dictionary_0.ContainsKey(EMask.Wide))
+                    if (____visorMaskDictionary.ContainsKey(EMask.Wide))
                     {
-                        Texture original = ___dictionary_0[EMask.Wide];
+                        Texture original = ____visorMaskDictionary[EMask.Wide];
                         Texture2D croppedTexture = CropTexture(wideTexture, zoomWide);
-                        ___dictionary_0[EMask.Wide] = croppedTexture;
+                        ____visorMaskDictionary[EMask.Wide] = croppedTexture;
                         if (material.GetTexture("_Mask") == original)
                         {
                             material.SetTexture("_Mask", croppedTexture);
