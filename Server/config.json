@@ -1,9 +1,7 @@
 {
-    "AllFaceShields": true,
+    "AllFaceShields": false,
     "MaskType": "Wide",
     "SpecificFaceShields": {
-        "5c0919b50db834001b7ce3b9": "Wide",
-        "5c0e842486f77443a74d2976": "NoMask",
-        "5aa7e373e5b5b000137b76f0": "Narrow"
+
     }
 }

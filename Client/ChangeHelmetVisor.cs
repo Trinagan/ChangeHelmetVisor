@@ -2,12 +2,15 @@
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using ChangeHelmetVisor.Patches;
+using Il2CppInterop.Runtime.Injection;
 
 namespace ChangeHelmetVisor
 {
-    [BepInPlugin("com.trinagan.ChangeHelmetVisor", "ChangeHelmetVisor", "3.0.0")]
-    public class ChangeHelmetVisor : BaseUnityPlugin
+    [BepInPlugin("com.trinagan.ChangeHelmetVisor", "ChangeHelmetVisor", "4.0.0")]
+    [BepInDependency("com.sptushonka.core")]
+    public class ChangeHelmetVisor : BasePlugin
     {
         public static ManualLogSource LogSource;
 
@@ -16,14 +19,15 @@ namespace ChangeHelmetVisor
         internal static ConfigEntry<float> zoomScaleWide;
         internal static ConfigEntry<float> zoomScaleNarrow;
 
-        private static readonly string configPath = Path.Combine(BepInEx.Paths.PluginPath, "ChangeHelmetVisorClient", "config.jsonc");
-        private void Awake()
+        public override void Load()
         {
-            LogSource = Logger;
-            LogSource.LogInfo("plugin loaded!");
+            LogSource = Log;
+            LogSource.LogInfo("plugin loading!");
             InitConfiguration();
 
             new VisorTexturePatch().Enable();
+
+            LogSource.LogInfo("plugin loaded!");
         }
 
         private void InitConfiguration()

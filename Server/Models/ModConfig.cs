@@ -14,18 +14,14 @@ namespace ChangeHelmetVisorServer.Models
     public record ModConfig
     {
         [JsonPropertyName("allFaceShields")]
-        public bool AllFaceShields { get; set; } = true;
+        public bool AllFaceShields { get; set; } = false;
         [JsonPropertyName("maskType")]
         public string MaskType { get; set; } = "Wide";
         [JsonPropertyName("specificFaceShields")]
-        public Dictionary<string, string> SpecificFaceShields { get; set; } = new Dictionary<string, string>()
-        {
-            { "5c0919b50db834001b7ce3b9", "Wide" },
-            {"5c0e842486f77443a74d2976", "NoMask" },
-            {"5aa7e373e5b5b000137b76f0", "Narrow" }
-        };
+        public Dictionary<string, string> SpecificFaceShields { get; set; } = new Dictionary<string, string>();
     }
 
+    [Injectable(TypePriority = OnLoadOrder.Preload + 1)]
     public class RegisterConfig : IOnDIConstruct
     {
         public static async Task OnDIConstructAsync(
@@ -37,7 +33,8 @@ namespace ChangeHelmetVisorServer.Models
             {
                 ReadCommentHandling = JsonCommentHandling.Skip,
                 AllowTrailingCommas = true,
-                Converters = { new StringToMongoIdConverter() }
+                Converters = { new StringToMongoIdConverter() },
+                WriteIndented = true,
             };
 
             ModConfig config = await LoadConfigAsync(jsonOptions, cancellationToken);

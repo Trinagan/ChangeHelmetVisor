@@ -1,35 +1,44 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
-using static VisorEffect;
+using RenderStackStructure.ImageEffects.VisorEffectStructure;
+using VisorEffectRS = RenderStackStructure.ImageEffects.VisorEffectStructure.VisorEffect;
 
 namespace ChangeHelmetVisor.Patches
 {
-    public class VisorTexturePatch() : ModulePatch
+    internal class VisorTexturePatch : ModulePatch
     {
         private static readonly string ImageFolderPath = Path.Combine(BepInEx.Paths.PluginPath, "ChangeHelmetVisorClient", "textures");
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(VisorEffect), nameof(VisorEffect.SetMask));
+            return AccessTools.Method(typeof(VisorEffectRS), nameof(VisorEffectRS.SetMask));
         }
 
         [PatchPostfix]
-        public static void Postfix(
-            ref Dictionary<EMask, Texture> ____visorMaskDictionary,
-            VisorEffect __instance
-            )
+        private static void Postfix(VisorEffectRS __instance)
         {
+            ResizeVisor(__instance);
+        }
+
+        public static void ResizeVisor(VisorEffectRS instance)
+        {
+            Material material = instance._material;
+            var visorMaskDictionary = instance._visorMaskDictionary;
+
+            float zoomWide = ChangeHelmetVisor.zoomScaleWide.Value;
+            float zoomNarrow = ChangeHelmetVisor.zoomScaleNarrow.Value;
+
+            if (material == null)
+            {
+                ChangeHelmetVisor.LogSource.LogWarning($"ChangeHelmetVisor: No material found");
+                return;
+            }
+
             try
             {
-                float zoomWide = ChangeHelmetVisor.zoomScaleWide.Value;
-                float zoomNarrow = ChangeHelmetVisor.zoomScaleNarrow.Value;
-
-                Material material = __instance.GetMaterial();
-
                 if (Directory.Exists(ImageFolderPath))
                 {
                     var ImagePathNarrow = Path.Combine(ImageFolderPath, "VisorMask_maska_sch.png");
@@ -38,39 +47,41 @@ namespace ChangeHelmetVisor.Patches
                     var narrowTexture = LoadTexture(ImagePathNarrow);
                     var wideTexture = LoadTexture(ImagePathWide);
 
-                    if (____visorMaskDictionary.ContainsKey(EMask.Narrow))
+                    if (visorMaskDictionary.ContainsKey(EMask.Narrow))
                     {
-                        Texture original = ____visorMaskDictionary[EMask.Narrow];
+                        Texture original = visorMaskDictionary[EMask.Narrow];
                         Texture2D croppedTexture = CropTexture(narrowTexture, zoomNarrow);
-                        ____visorMaskDictionary[EMask.Narrow] = croppedTexture;
+                        visorMaskDictionary[EMask.Narrow] = croppedTexture;
                         if (material.GetTexture("_Mask") == original)
                         {
                             material.SetTexture("_Mask", croppedTexture);
+                            ChangeHelmetVisor.LogSource.LogDebug($"ChangeHelmetVisor: Adjusting narrow visor");
                         }
                     }
 
-                    if (____visorMaskDictionary.ContainsKey(EMask.Wide))
+                    if (visorMaskDictionary.ContainsKey(EMask.Wide))
                     {
-                        Texture original = ____visorMaskDictionary[EMask.Wide];
+                        Texture original = visorMaskDictionary[EMask.Wide];
                         Texture2D croppedTexture = CropTexture(wideTexture, zoomWide);
-                        ____visorMaskDictionary[EMask.Wide] = croppedTexture;
+                        visorMaskDictionary[EMask.Wide] = croppedTexture;
                         if (material.GetTexture("_Mask") == original)
                         {
                             material.SetTexture("_Mask", croppedTexture);
+                            ChangeHelmetVisor.LogSource.LogDebug($"ChangeHelmetVisor: Adjusting wide visor");
                         }
                     }
 
-                    ChangeHelmetVisor.LogSource.LogDebug($"Change Helmet Visor: Successfully loaded visor textures");
+                    ChangeHelmetVisor.LogSource.LogDebug($"ChangeHelmetVisor: Successfully loaded visor textures");
                 }
                 else
                 {
-                    ChangeHelmetVisor.LogSource.LogError($"Change Helmet Visor: Could not find the directory {ImageFolderPath}");
+                    ChangeHelmetVisor.LogSource.LogError($"ChangeHelmetVisor: Could not find the directory {ImageFolderPath}");
                     return;
                 }
             }
             catch (Exception ex)
             {
-                ChangeHelmetVisor.LogSource.LogError($"ChangeVisorTexture: Error applying visor texture - {ex.Message}\n{ex.StackTrace}");
+                ChangeHelmetVisor.LogSource.LogError($"ChangeHelmetVisor: Error applying visor texture - {ex.Message}\n{ex.StackTrace}");
             }
         }
 

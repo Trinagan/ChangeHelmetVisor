@@ -2,10 +2,17 @@
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
+using SPTarkov.Server.Core.Helpers.Items;
+using SPTarkov.Server.Core.Helpers.Profile;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Mod;
 using SPTarkov.Server.Core.Models.Spt.Tables;
+using SPTarkov.Server.Core.Services.Items;
+using SPTarkov.Server.Core.Services.Locales;
+using SPTarkov.Server.Core.Utils;
+using SPTarkov.Server.Core.Utils.Cloners;
 
 namespace ChangeHelmetVisorServer;
 
@@ -15,8 +22,8 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Change Helmet Visor";
     public string Author { get; init; } = "Trinagan";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("3.0.0");
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.3");
+    public SemanticVersioning.Version Version { get; init; } = new("4.0.0");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.1");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
     public string? Url { get; init; }
@@ -24,10 +31,18 @@ public record ModMetadata : IModMetadata
     public bool HasPrepatcher { get; init; }
 }
 
-[Injectable(TypePriority = OnLoadOrder.PostLoad + 199)]
+[Injectable(TypePriority = OnLoadOrder.PostLoad + 999)]
 public class ChangeHelmetVisorServer(
     ISptLogger<ChangeHelmetVisorServer> logger,
+    ISptLogger<ItemHelper> logger2,
     TemplateTable templateTable,
+    RandomUtil randomUtil,
+    HandbookHelper handbookHelper,
+    ItemBaseClassService itemBaseClassService,
+    ItemFilterService itemFilterService,
+    ServerLocalisationService serverLocalisationService,
+    LocaleService localeService,
+    ICloner cloner,
     ModConfig config
     )
     : IOnLoad
@@ -68,7 +83,7 @@ public class ChangeHelmetVisorServer(
 
                     faceShieldProperty.Properties.FaceShieldMask = config.MaskType;
                 }
-                logger.Info($"[Change Helmet Visor] Changed the visor of all face shields to '{config.MaskType}'");
+                logger.Success($"[Change Helmet Visor] Changed the visor of all {faceShields.Count()} face shields to '{config.MaskType}'");
             }
             else
             {
@@ -101,7 +116,7 @@ public class ChangeHelmetVisorServer(
                         if (string.Equals(faceShieldMaskaType, "Wide", StringComparison.InvariantCultureIgnoreCase) || string.Equals(faceShieldMaskaType, "Narrow", StringComparison.InvariantCultureIgnoreCase) || string.Equals(faceShieldMaskaType, "NoMask", StringComparison.InvariantCultureIgnoreCase))
                         {
                             faceShieldProperty.Properties.FaceShieldMask = faceShieldMaskaType;
-                            logger.Info($"[Change Helmet Visor] Changed the visor for '{faceShieldProperty.Name}' to '{faceShieldMaskaType}'");
+                            logger.Success($"[Change Helmet Visor] Changed the visor for '{faceShieldProperty.Name}' to '{faceShieldMaskaType}'");
                         }
                         else
                         {
@@ -125,10 +140,11 @@ public class ChangeHelmetVisorServer(
     {
         var items = templateTable.Items;
         var faceShieldHelmets = new List<String>();
+        var itemHelper = new ItemHelper(logger2, templateTable, randomUtil, handbookHelper, itemBaseClassService, itemFilterService, serverLocalisationService, localeService, cloner);
 
         foreach (var item in items.Values)
         {
-            if ((item.Parent == "57bef4c42459772e8d35a53b" || item.Parent == "5a341c4686f77469e155819e") && item.Properties?.FaceShieldComponent == true)
+            if ((itemHelper.IsOfBaseclass(item.Id, BaseClasses.ARMORED_EQUIPMENT) || itemHelper.IsOfBaseclass(item.Id, BaseClasses.FACE_COVER)) && item.Properties?.FaceShieldComponent == true)
             {
                 faceShieldHelmets.Add(item.Id);
             }
