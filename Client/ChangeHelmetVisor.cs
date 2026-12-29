@@ -6,7 +6,7 @@ using ChangeHelmetVisor.Patches;
 
 namespace ChangeHelmetVisor
 {
-    [BepInPlugin("com.trinagan.ChangeHelmetVisor", "ChangeHelmetVisor", "2.0.0")]
+    [BepInPlugin("com.trinagan.ChangeHelmetVisor", "ChangeHelmetVisor", "3.0.0")]
     public class ChangeHelmetVisor : BaseUnityPlugin
     {
         public static ManualLogSource LogSource;
